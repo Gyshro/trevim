@@ -1,0 +1,785 @@
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html, body{
+  width:100%;
+  min-height:100%;
+  background:#000;
+  overflow-x:hidden;
+}
+
+body{
+  font-family:'Georgia', serif;
+}
+
+#app{
+  width:100%;
+  min-height:100svh;
+  background:#000;
+  color:#fff;
+  overflow-x:hidden;
+}
+
+/* =========================
+   TELA DO VÍDEO
+========================= */
+#video-screen{
+  width:100%;
+  min-height:100svh;
+  background:#000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+
+#video-wrap{
+  position:relative;
+  width:min(100%, 460px);
+  aspect-ratio:9/16;
+  background:#000;
+  border-radius:18px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.06);
+}
+
+#main-video{
+  width:100%;
+  height:100%;
+  object-fit:contain; /* AJUSTE PRINCIPAL: não corta */
+  display:block;
+  background:#000;
+}
+
+#play-overlay{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,0.38);
+  cursor:pointer;
+  transition:opacity 0.3s ease;
+}
+
+#play-btn-circle{
+  width:78px;
+  height:78px;
+  border-radius:50%;
+  border:2px solid rgba(255,255,255,0.92);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(4px);
+}
+
+#play-triangle{
+  width:0;
+  height:0;
+  border-top:16px solid transparent;
+  border-bottom:16px solid transparent;
+  border-left:26px solid white;
+  margin-left:5px;
+}
+
+/* =========================
+   TELA DO TREVO
+========================= */
+#clover-screen{
+  display:none;
+  width:100%;
+  min-height:100svh;
+  background:#000;
+}
+
+.scene-shell{
+  width:100%;
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  background:#000;
+}
+
+.scene-bg{
+  position:relative;
+  width:100%;
+  flex:1 1 auto;
+  min-height:52svh;
+  overflow:hidden;
+  cursor:pointer;
+  background:#000;
+}
+
+#clover-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+#text-panel{
+  width:100%;
+  background:linear-gradient(
+    to top,
+    rgba(0,0,0,0.96) 0%,
+    rgba(0,0,0,0.92) 50%,
+    rgba(0,0,0,0.82) 100%
+  );
+  padding:18px 18px 26px;
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+
+#typing-text{
+  font-family:'Georgia', serif;
+  font-size:16px;
+  line-height:1.72;
+  color:#fff;
+  text-shadow:0 1px 6px rgba(0,0,0,0.75);
+  min-height:112px;
+  max-height:28svh;
+  overflow-y:auto;
+  padding-right:4px;
+  word-break:break-word;
+}
+
+#typing-text::-webkit-scrollbar{
+  width:3px;
+}
+
+#typing-text::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,0.22);
+  border-radius:20px;
+}
+
+#tap-hint{
+  font-family:'Georgia', serif;
+  font-size:12px;
+  color:rgba(255,255,255,0.52);
+  text-align:center;
+  margin-top:14px;
+  letter-spacing:1.4px;
+  text-transform:lowercase;
+}
+
+#scene-counter{
+  font-family:'Georgia', serif;
+  font-size:11px;
+  color:rgba(255,255,255,0.28);
+  text-align:center;
+  margin-top:6px;
+  letter-spacing:2px;
+}
+
+/* =========================
+   RESPONSIVO
+========================= */
+@media (max-width: 480px){
+  #video-screen{
+    padding:12px;
+  }
+
+  #video-wrap{
+    width:100%;
+    max-width:100%;
+    border-radius:14px;
+  }
+
+  .scene-bg{
+    min-height:50svh;
+  }
+
+  #text-panel{
+    padding:16px 15px 24px;
+  }
+
+  #typing-text{
+    font-size:15px;
+    line-height:1.68;
+    max-height:30svh;
+  }
+
+  #play-btn-circle{
+    width:72px;
+    height:72px;
+  }
+
+  #play-triangle{
+    border-top:15px solid transparent;
+    border-bottom:15px solid transparent;
+    border-left:24px solid white;
+  }
+}
+
+@media (max-height: 740px){
+  .scene-bg{
+    min-height:48svh;
+  }
+
+  #typing-text{
+    max-height:32svh;
+    font-size:15px;
+  }
+}
+
+/* =========================
+   ANIMAÇÕES
+========================= */
+@keyframes floatLeaf{
+  0%,100%{ transform:translateY(0px) rotate(0deg); }
+  50%{ transform:translateY(-12px) rotate(3deg); }
+}
+
+@keyframes spinLeaf{
+  0%{ transform:rotate(0deg) scale(1); }
+  50%{ transform:rotate(180deg) scale(1.1); }
+  100%{ transform:rotate(360deg) scale(1); }
+}
+
+@keyframes pulseLeaf{
+  0%,100%{ transform:scale(1); opacity:1; }
+  50%{ transform:scale(1.15); opacity:0.8; }
+}
+</style>
+
+<div id="app">
+
+  <div id="video-screen">
+    <div id="video-wrap">
+      <video id="main-video" playsinline preload="metadata" src="video.mp4"></video>
+      <div id="play-overlay" onclick="startPlay()">
+        <div id="play-btn-circle">
+          <div id="play-triangle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="clover-screen">
+    <div class="scene-shell">
+      <div class="scene-bg" onclick="handleTap()">
+        <canvas id="clover-canvas"></canvas>
+      </div>
+
+      <div id="text-panel">
+        <div id="typing-text"></div>
+        <div id="tap-hint">toque para continuar</div>
+        <div id="scene-counter"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const fullText = `você. Você é o tipo de sorte que não se vangloria, é aquela que chega em silêncio e, sem pedir, reorganiza tudo. Teu riso é o som que faz o dia parecer menos cansado, teu olhar é aquele brilho que o acaso esqueceu de esconder direito. E eu me vejo tentando não acreditar, porque pessoas assim não aparecem sempre. É como se o destino tivesse me deixado encontrar um fragmento de milagre, uma prova de que até o caos sabe o que faz. E se dizem que quem encontra um trevo deve guardá-lo pra sempre, eu prefiro apenas admirar. Porque guardar seria limitar o que é vasto, e você... você é vastidão. É o sopro que o vento tenta levar, mas que o coração insiste em ficar ouvindo. Você é o raro disfarçado de simples, o tipo de beleza que não se exibe, apenas acontece. Cada folha do trevo parece te descrever: uma guarda a esperança que você carrega mesmo quando o mundo desaba, outra é a fé que te sustenta quando ninguém mais entende o teu silêncio e a terceira é o amor que você espalha até sem perceber. E a última, a mais rara de todas (assim como você) é a sorte de existir alguém como você. Porque o trevo não seria o que é se faltasse uma folha, assim como o mundo seria menos bonito se faltasse você. E talvez seja isso: o trevo só floresce uma vez para lembrar que algumas pessoas também são únicas, e que encontrá-las é o maior acerto de todos.`;
+
+const chunkSize = Math.ceil(fullText.length / 6);
+const textChunks = [];
+for (let i = 0; i < 6; i++) {
+  textChunks.push(fullText.slice(i * chunkSize, (i + 1) * chunkSize).trim());
+}
+
+const scenes = [
+  { name: 'meadow', draw: drawMeadow },
+  { name: 'night', draw: drawNight },
+  { name: 'rain', draw: drawRain },
+  { name: 'golden', draw: drawGolden },
+  { name: 'underwater', draw: drawUnderwater },
+  { name: 'aurora', draw: drawAurora }
+];
+
+let currentScene = 0;
+let typing = false;
+let animFrame = null;
+let t = 0;
+let audio = null;
+let particles = [];
+let canvas = null;
+let ctx = null;
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function startPlay() {
+  const video = document.getElementById('main-video');
+  const overlay = document.getElementById('play-overlay');
+
+  try {
+    audio = new Audio('music.mp3');
+    audio.volume = 0.7;
+    audio.loop = true;
+    audio.play().catch(() => {});
+  } catch(e) {}
+
+  overlay.style.opacity = '0';
+  overlay.style.pointerEvents = 'none';
+
+  video.play().catch(() => {});
+  video.addEventListener('ended', showCloverScreen, { once:true });
+
+  setTimeout(showCloverScreen, 180000);
+}
+
+function showCloverScreen() {
+  document.getElementById('video-screen').style.display = 'none';
+  const cs = document.getElementById('clover-screen');
+  cs.style.display = 'block';
+  initParticles();
+  setupCanvas();
+  startScene(0);
+}
+
+function initParticles() {
+  particles = [];
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 3 + 1,
+      speed: Math.random() * 0.002 + 0.001,
+      phase: Math.random() * Math.PI * 2,
+      opacity: Math.random() * 0.6 + 0.2
+    });
+  }
+}
+
+function setupCanvas() {
+  canvas = document.getElementById('clover-canvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+}
+
+function resizeCanvas() {
+  if (!canvas || !ctx) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.scale(dpr, dpr);
+}
+
+function handleTap() {
+  if (typing) return;
+  if (currentScene < scenes.length - 1) {
+    currentScene++;
+    startScene(currentScene);
+  }
+}
+
+function startScene(idx) {
+  currentScene = idx;
+
+  if (animFrame) cancelAnimationFrame(animFrame);
+  t = 0;
+
+  resizeCanvas();
+
+  document.getElementById('typing-text').textContent = '';
+  document.getElementById('tap-hint').style.opacity = '0';
+  document.getElementById('scene-counter').textContent = `${idx + 1} / ${scenes.length}`;
+
+  function loop() {
+    if (!canvas || !ctx) return;
+
+    const W = canvas.getBoundingClientRect().width;
+    const H = canvas.getBoundingClientRect().height;
+
+    ctx.clearRect(0, 0, W, H);
+    scenes[idx].draw(ctx, W, H, t);
+    t += 0.012;
+    animFrame = requestAnimationFrame(loop);
+  }
+
+  loop();
+  typeChunk(idx);
+}
+
+async function typeChunk(idx) {
+  typing = true;
+  const el = document.getElementById('typing-text');
+  el.textContent = '';
+  const text = textChunks[idx] || '';
+
+  for (let c of text) {
+    el.textContent += c;
+    el.scrollTop = el.scrollHeight;
+    await sleep(38);
+  }
+
+  typing = false;
+  document.getElementById('tap-hint').style.opacity = '1';
+  document.getElementById('tap-hint').textContent =
+    idx < scenes.length - 1 ? 'toque para continuar' : '— fim —';
+  document.getElementById('tap-hint').style.transition = 'opacity 0.6s';
+}
+
+function drawClover(ctx, cx, cy, size, rotation, color1, color2, glowColor) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotation);
+
+  ctx.shadowBlur = 18;
+  ctx.shadowColor = glowColor;
+
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 2);
+    ctx.beginPath();
+    ctx.arc(0, -size * 0.55, size * 0.52, 0, Math.PI * 2);
+    ctx.fillStyle = color1;
+    ctx.fill();
+    ctx.strokeStyle = color2;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.shadowBlur = 0;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, size * 1.4);
+  ctx.strokeStyle = color2;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 2);
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.2);
+    ctx.bezierCurveTo(
+      size * 0.3, -size * 0.5,
+      size * 0.1, -size * 0.9,
+      0, -size * 1.05
+    );
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawMeadow(ctx, W, H, t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#a8d8ea');
+  grad.addColorStop(0.6, '#d4f0c0');
+  grad.addColorStop(1, '#7db87d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#5a9e5a';
+  ctx.fillRect(0, H * 0.72, W, H * 0.28);
+
+  for (let i = 0; i < 20; i++) {
+    const gx = (i / 20) * W;
+    const gy = H * 0.72 - Math.sin(t + i) * 3;
+    ctx.strokeStyle = '#3d7a3d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, H * 0.72);
+    ctx.quadraticCurveTo(gx + 5, gy - 15, gx, gy - 25);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const fx = ((i * 137 + t * 15) % W);
+    const fy = H * 0.5 + Math.sin(t * 0.5 + i) * 20;
+    ctx.fillStyle = `rgba(255,220,80,${0.4 + Math.sin(t + i) * 0.2})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const bob = Math.sin(t) * 8;
+  drawClover(ctx, W / 2, H * 0.45 + bob, 60, t * 0.3, '#2d8c2d', '#1a5c1a', '#00ff00');
+
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  for (let i = 0; i < 5; i++) {
+    const cx2 = ((i * 200 + t * 8) % (W + 100)) - 50;
+    const cy2 = 40 + i * 18;
+    ctx.beginPath();
+    ctx.ellipse(cx2, cy2, 40 + i * 10, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawNight(ctx, W, H, t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#0a0a2e');
+  grad.addColorStop(0.5, '#1a1a4e');
+  grad.addColorStop(1, '#0d1b2a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 80; i++) {
+    const sx = (i * 173.7) % W;
+    const sy = (i * 97.3) % (H * 0.7);
+    const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
+    ctx.fillStyle = `rgba(255,255,255,${twinkle})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, i % 5 === 0 ? 1.5 : 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const moonX = W * 0.75;
+  const moonY = H * 0.18;
+  const mg = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, 45);
+  mg.addColorStop(0, 'rgba(255,255,220,0.95)');
+  mg.addColorStop(0.7, 'rgba(220,220,180,0.6)');
+  mg.addColorStop(1, 'rgba(180,180,140,0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 45, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,210,0.9)';
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  const fireflies = particles.slice(0, 20);
+  fireflies.forEach((p) => {
+    const fx = (p.x * W + Math.sin(t + p.phase) * 30 + W) % W;
+    const fy = p.y * H * 0.8 + Math.cos(t * 0.7 + p.phase) * 20;
+    ctx.fillStyle = `rgba(200,255,100,${p.opacity * Math.abs(Math.sin(t * 3 + p.phase))})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const bob = Math.sin(t * 0.8) * 6;
+  drawClover(ctx, W / 2, H * 0.55 + bob, 65, t * 0.2, '#1a6b1a', '#0d3d0d', '#00ff44');
+}
+
+function drawRain(ctx, W, H, t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#2c3e50');
+  grad.addColorStop(1, '#3d5a6b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(180,210,255,0.35)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 80; i++) {
+    const rx = ((i * 97 + t * 120) % W);
+    const ry = ((i * 137 + t * 200) % H);
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - 2, ry + 14);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const px = ((i * 137 + t * 8) % (W + 100)) - 50;
+    const py = H * 0.15 + i * 18;
+    ctx.fillStyle = `rgba(120,140,160,${0.3 + i * 0.03})`;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 70 + i * 20, 18 + i * 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const ripX = (i * W / 6 + 30);
+    const ripY = H * 0.85 + i * 5;
+    const ripR = ((t * 40 + i * 60) % 50);
+    ctx.strokeStyle = `rgba(180,210,255,${Math.max(0, 0.5 - ripR / 50)})`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(ripX, ripY, ripR, ripR * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const bob = Math.sin(t) * 5;
+  drawClover(ctx, W / 2, H * 0.5 + bob, 58, t * 0.15, '#247a24', '#144414', '#44ff44');
+}
+
+function drawGolden(ctx, W, H, t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#f5a623');
+  grad.addColorStop(0.4, '#f8d56b');
+  grad.addColorStop(0.7, '#fce8a0');
+  grad.addColorStop(1, '#e8b84b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 15; i++) {
+    const lx = (i / 15) * W;
+    ctx.strokeStyle = `rgba(255,255,255,${0.06 + i * 0.003})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx + 80, H);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 25; i++) {
+    const px = (i * 137.5 + t * 20) % W;
+    const py = (i * 97.3 + t * 15) % (H * 0.8);
+    ctx.fillStyle = `rgba(255,220,50,${0.4 + Math.sin(t + i) * 0.3})`;
+    ctx.beginPath();
+    ctx.arc(px, py, 2 + Math.sin(t * 2 + i), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const sunX = W * 0.5;
+  const sunY = H * 0.22;
+  const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 80);
+  sg.addColorStop(0, 'rgba(255,240,100,0.9)');
+  sg.addColorStop(0.5, 'rgba(255,180,30,0.4)');
+  sg.addColorStop(1, 'rgba(255,140,0,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 80, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,250,180,0.95)';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bob = Math.sin(t * 1.2) * 7;
+  drawClover(ctx, W / 2, H * 0.55 + bob, 65, t * 0.4, '#2a7a2a', '#1a5a1a', '#aaff00');
+}
+
+function drawUnderwater(ctx, W, H, t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#004466');
+  grad.addColorStop(0.5, '#006680');
+  grad.addColorStop(1, '#002233');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 12; i++) {
+    const lx = (i / 12) * W + Math.sin(t * 0.5 + i) * 10;
+    ctx.strokeStyle = `rgba(100,220,255,${0.04 + i * 0.005})`;
+    ctx.lineWidth = W / 12;
+    ctx.beginPath();
+    for (let y = 0; y < H; y += 4) {
+      const x = lx + Math.sin(t + y * 0.02) * 15;
+      if (y === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 30; i++) {
+    const bx = (i * 113 + t * 20) % W;
+    const by = (i * 79 + t * 30) % H;
+    ctx.fillStyle = `rgba(180,240,255,${0.3 + Math.sin(t + i) * 0.2})`;
+    ctx.beginPath();
+    ctx.arc(bx, by, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const fx = (i * (W / 6) + 20);
+    const fy = H * 0.88;
+    const fh = 30 + i * 8;
+    ctx.strokeStyle = '#1a7a4a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.bezierCurveTo(
+      fx + Math.sin(t + i) * 10, fy - fh * 0.5,
+      fx + Math.sin(t * 0.8 + i) * 12, fy - fh,
+      fx, fy - fh
+    );
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const jx = (i * 137 + t * 5) % W;
+    const jy = (i * 97 + t * 8) % (H * 0.7) + H * 0.1;
+    const jr = 8 + (i % 3) * 4;
+    ctx.strokeStyle = `rgba(255,150,200,${0.4 + Math.sin(t + i) * 0.2})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(jx, jy, jr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255,150,200,0.15)`;
+    ctx.beginPath();
+    ctx.arc(jx, jy + jr * 1.5, jr * 0.6, 0, Math.PI);
+    ctx.stroke();
+  }
+
+  const bob = Math.sin(t * 0.6) * 10;
+  drawClover(ctx, W / 2, H * 0.48 + bob, 60, t * 0.25, '#1a8c4a', '#0d5c2d', '#00ffaa');
+}
+
+function drawAurora(ctx, W, H, t) {
+  ctx.fillStyle = '#020818';
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 80; i++) {
+    const sx = (i * 173.7) % W;
+    const sy = (i * 97.3) % (H * 0.5);
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t * 1.5 + i))})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const aColors = [
+    [0, 255, 150, 0.18],
+    [100, 200, 255, 0.14],
+    [200, 100, 255, 0.12],
+    [0, 255, 200, 0.10]
+  ];
+
+  aColors.forEach(([r, g, b, a], ai) => {
+    for (let band = 0; band < 3; band++) {
+      ctx.strokeStyle = `rgba(${r},${g},${b},${a * (1 - band * 0.25)})`;
+      ctx.lineWidth = 40 - band * 10;
+      ctx.beginPath();
+      const shift = ai * 80;
+      for (let x = 0; x <= W; x += 4) {
+        const y =
+          H * 0.25 +
+          Math.sin(x * 0.008 + t * 0.5 + ai + band) * 60 +
+          Math.sin(x * 0.015 + t * 0.3 + ai) * 30 +
+          shift +
+          band * 15;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  });
+
+  for (let i = 0; i < 80; i++) {
+    const sx = (i * 173.7) % W;
+    const sy = (i * 97.3) % (H * 0.5);
+    ctx.fillStyle = `rgba(255,255,255,${0.2 + 0.4 * Math.abs(Math.sin(t * 1.5 + i))})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const bob = Math.sin(t * 0.7) * 8;
+  drawClover(ctx, W / 2, H * 0.65 + bob, 68, t * 0.35, '#1f9c1f', '#0d5c0d', '#88ffcc');
+}
+
+window.addEventListener('resize', () => {
+  resizeCanvas();
+});
+</script>
